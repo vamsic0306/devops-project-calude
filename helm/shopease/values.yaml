@@ -1,0 +1,54 @@
+# values.yaml
+# helm/shopease/values.yaml
+global:
+  env: production
+  imageRegistry: ""   # Set to ECR URL at deploy time
+
+backend:
+  image:
+    repository: shopease/backend
+    tag: latest
+    pullPolicy: Always
+  replicaCount: 2
+  resources:
+    requests: { cpu: "100m", memory: "128Mi" }
+    limits:   { cpu: "500m", memory: "512Mi" }
+  service:
+    type: ClusterIP
+    port: 5000
+  env:
+    DB_HOST: ""
+    DB_PORT: "5432"
+    DB_NAME: shopease
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  image:
+    repository: shopease/frontend
+    tag: latest
+    pullPolicy: Always
+  replicaCount: 2
+  resources:
+    requests: { cpu: "50m", memory: "64Mi" }
+    limits:   { cpu: "200m", memory: "256Mi" }
+  service:
+    type: ClusterIP
+    port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: shopease.yourdomain.com
+  tls: true
+  certIssuer: letsencrypt-prod
+
+postgresql:
+  enabled: true
+  auth:
+    database: shopease
+    username: shopease
+    existingSecret: shopease-db-secret

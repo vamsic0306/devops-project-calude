@@ -1,0 +1,27 @@
+# k8s/mtls.yaml — Strict mTLS between all services
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: shopease
+spec:
+  mtls:
+    mode: STRICT   # Reject all non-mTLS traffic between pods
+---
+# Authorization Policy — frontend can only call backend on /api/*
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: backend-authz
+  namespace: shopease
+spec:
+  selector:
+    matchLabels: { app: backend }
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/shopease/sa/shopease-frontend"]
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+            paths: ["/api/*", "/health", "/metrics"]

@@ -1,0 +1,42 @@
+# k8s/alerts.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shopease-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: shopease.rules
+      interval: 30s
+      rules:
+        - alert: BackendHighErrorRate
+          expr: |
+            rate(http_requests_total{job="shopease-backend",status=~"5.."}[5m])
+            / rate(http_requests_total{job="shopease-backend"}[5m]) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+            team: backend
+          annotations:
+            summary: "High error rate on backend"
+            description: "Backend error rate is {{ $value | humanizePercentage }}"
+
+        - alert: PodCrashLooping
+          expr: rate(kube_pod_container_status_restarts_total{namespace="shopease"}[15m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is crash-looping"
+
+        - alert: HighMemoryUsage
+          expr: |
+            (container_memory_usage_bytes{namespace="shopease"}
+            / container_spec_memory_limit_bytes{namespace="shopease"}) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Memory usage over 85% in {{ $labels.pod }}"
